@@ -1,164 +1,119 @@
 <!DOCTYPE html>
-<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DOKTERTECNO - Servis Elektronik Tanpa Khawatir</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DOKTERTECNO App</title>
 
-  <!-- Favicon -->
-  <link rel="icon" type="image/x-icon" href="Logo_Dokter_tecno_1000-removebg-preview (1).png">
-
+  <link rel="icon" href="doktertecno.jpeg" />
   <link rel="stylesheet" href="styles.css" />
 </head>
+
 <body>
 
-  
-  <header class="site-header">
-  <div class="header-inner">
-    <!-- Brand -->
-    <div class="brand" onclick="navigateTo('#/')">
-      <img src="doktertecno.jpeg" class="hero-logo" alt="DOKTERTECNO Logo">
-      <div class="brand-text">
-        <span class="brand-name">DOKTERTECNO</span>
-        <span class="brand-tagline">Dokter Servis Elektronik Anda</span>
+  <!-- =========================
+       APP SHELL (BACKGROUND)
+       ========================= -->
+  <div class="app-shell">
+
+    <!-- =========================
+         APP CONTAINER
+         ========================= -->
+    <div class="app-container">
+
+      <!-- STATUS BAR -->
+      <div class="status-bar">
+        <span id="time">09:41</span>
+        <div class="status-icons">
+          <span>📶</span>
+          <span>🔋</span>
+        </div>
       </div>
+
+      <!-- HEADER (HIDDEN SAAT LOGIN) -->
+      <header class="app-header" id="appHeader">
+        <button class="back-btn" onclick="history.back()">←</button>
+        <h1 id="headerTitle">DOKTERTECNO</h1>
+        <button class="notif-btn">🔔</button>
+      </header>
+
+      <!-- MAIN CONTENT -->
+      <main id="app" class="app-content"></main>
+
+      <!-- FLOATING BUTTON (HIDDEN SAAT LOGIN) -->
+    
+
+      <!-- BOTTOM NAV (HIDDEN SAAT LOGIN) -->
+<nav class="bottom-nav" id="bottomNav">
+
+  <button class="nav-item active" onclick="navigateTo('#/')">
+    <span>🏠</span>
+    <small>Home</small>
+  </button>
+
+  <button class="nav-item" onclick="navigateTo('services')">
+    <span>🛠</span>
+    <small>Layanan</small>
+  </button>
+
+  <button class="nav-item" onclick="navigateTo('track')">
+    <span>📦</span>
+    <small>Tracking</small>
+  </button>
+
+  <button class="nav-item" onclick="navigateTo('about')">
+    <span>ℹ️</span>
+    <small>Tentang</small>
+  </button>
+
+  <button class="nav-item" onclick="navigateTo('account/dashboard')">
+    <span>👤</span>
+    <small>Akun</small>
+  </button>
+
+</nav>
+
     </div>
 
-    <!-- Tombol menu (mobile) -->
-    <button class="nav-toggle" id="navToggle" aria-label="Buka menu">
-      <span></span>
-      <span></span>
-      <span></span>
-    </button>
-
-    <!-- Menu utama (desktop) -->
-    <nav class="nav">
-      <button onclick="navigateTo('#/services')">Layanan</button>
-      <button onclick="navigateTo('#/pricing')">Harga</button>
-      <button onclick="navigateTo('#/track')">Tracking</button>
-      <button onclick="navigateTo('#/blog')">Blog</button>
-      <button onclick="navigateTo('#/about')">Tentang</button>
-      <button onclick="navigateTo('#/help')">Bantuan</button>
-      <button onclick="navigateTo('#/membership')">Membership</button>
-
-      <!-- DASHBOARD (muncul hanya saat login) -->
-      <button
-        id="btnDashboard"
-        style="display:none;"
-        onclick="navigateTo('account/dashboard')">
-        Dashboard
-      </button>
-    </nav>
-
-    <!-- Aksi kanan (desktop) -->
-    <div class="nav-right">
-      <!-- tombol login -->
-      <button
-        class="btn-ghost"
-        id="btnLogin"
-        onclick="navigateTo('account/login')">
-        Login
-      </button>
-
-      <!-- tombol logout -->
-      <button
-        class="btn-ghost"
-        id="btnLogout"
-        onclick="logout()"
-        style="display:none;">
-        Logout
-      </button>
-
-      <!-- tetap ada booking -->
-      <button class="btn-primary" onclick="navigateTo('booking')">
-        Booking Servis
-      </button>
-    </div>
   </div>
 
-  <!-- Menu versi mobile (muncul saat hamburger diklik) -->
-  <div class="nav-mobile" id="navMenu">
-    <button onclick="navigateTo('#/services')">Layanan</button>
-    <button onclick="navigateTo('#/pricing')">Harga</button>
-    <button onclick="navigateTo('#/track')">Tracking</button>
-    <button onclick="navigateTo('#/blog')">Blog</button>
-    <button onclick="navigateTo('#/about')">Tentang</button>
-    <button onclick="navigateTo('#/help')">Bantuan</button>
-    <button onclick="navigateTo('#/membership')">Membership</button>
+  <!-- =========================
+       LOGIN SCREEN (FULLSCREEN)
+       ========================= -->
+  <div id="loginScreen" class="login-screen">
 
-    <!-- DASHBOARD MOBILE (hanya saat login) -->
-    <button
-      id="btnDashboardMobile"
-      style="display:none;"
-      onclick="navigateTo('account/dashboard')">
-      Dashboard
-    </button>
+    <div class="login-box">
+      <img src="doktertecno.jpeg" class="login-logo" />
 
-    <hr />
+      <h2>DOKTERTECNO</h2>
+      <p>Servis Elektronik Tanpa Khawatir</p>
 
-    <!-- LOGIN / LOGOUT MOBILE -->
-    <button
-      id="btnLoginMobile"
-      onclick="navigateTo('account/login')">
-      Login
-    </button>
-    <button
-      id="btnLogoutMobile"
-      style="display:none;"
-      onclick="logout()">
-      Logout
-    </button>
+      <form id="loginFormApp">
+        <input type="text" placeholder="Email" required />
+        <input type="password" placeholder="Password" required />
 
-    <button onclick="navigateTo('booking')">Booking Servis</button>
+        <button type="submit">Login</button>
+      </form>
+
+      <p class="login-register">
+        Belum punya akun? 
+       <a href="javascript:void(0)" onclick="navigateTo('account/register')">Daftar</a>
+      </p>
+    </div>
+
   </div>
-</header>
 
+  <!-- =========================
+       SPLASH SCREEN
+       ========================= -->
+  <div id="splashScreen" class="splash">
+    <img src="doktertecno.jpeg" alt="logo">
+    <h2>DOKTERTECNO</h2>
+    <p>Servis Elektronik Tanpa Khawatir</p>
+  </div>
 
-
-  <main id="app" class="main">
-    <!-- konten dirender oleh app.js -->
-  </main>
-
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <div>
-        <div class="brand-name">DOKTERTECNO</div>
-        <div class="brand-tagline">Servis Elektronik Tanpa Khawatir.</div>
-      </div>
-
-      
-      <div>
-        <h4>Navigasi</h4>
-        <ul>
-          <li><a href="#/">Beranda</a></li>
-          <li><a href="#/services">Layanan</a></li>
-          <li><a href="#/pricing">Harga</a></li>
-          <li><a href="#/track">Tracking</a></li>
-          <li><a href="#/blog">Blog</a></li>
-        </ul>
-      </div>
-      <div>
-        <h4>Bantuan</h4>
-        <ul>
-          <li><a href="#/help">FAQ</a></li>
-          <li><a href="#/help">Pusat Bantungan</a></li>
-        </ul>
-      </div>
-      <div>
-        <h4>Kontak</h4>
-        <p>WhatsApp: 0812-6345-7636</p>
-        <p>Email: support@doktertecno.id</p>
-        <p>Operasional: Medan & sekitarnya</p>
-      </div>
-    </div>
-    <div class="footer-bottom">
-      © 2025 DOKTERTECNO. All rights reserved.
-    </div>
-  </footer>
-  <!-- letakkan DI ATAS app.js -->
-  
-
+  <!-- SCRIPT -->
   <script src="app.js"></script>
+
 </body>
 </html>

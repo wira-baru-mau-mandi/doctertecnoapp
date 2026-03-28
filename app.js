@@ -421,13 +421,18 @@ function generateReferralCode(name) {
 // ==========================
 // ROUTER
 // ==========================
-
 function navigateTo(hash) {
   if (hash.startsWith("#")) {
     window.location.hash = hash;
   } else {
     window.location.hash = "#/" + hash;
   }
+  console.log("Route:", hash);
+
+  // 🔥 WAJIB TAMBAH INI
+  render();
+  updateAuthButtons();
+  window.scrollTo(0, 0);
 }
 
 function getRouteParts() {
@@ -437,30 +442,28 @@ function getRouteParts() {
   return cleaned.split("/");
 }
 
+
 function render() {
   const app = document.getElementById("app");
   const [root, param] = getRouteParts();
+  const loggedIn = isLoggedIn();
+
+  if (!loggedIn && root !== "account" && root !== "track" && root !== "") {
+    showLoginScreen();
+    return;
+  }
+
+  showApp();
 
   switch (true) {
     case root === "":
       app.innerHTML = renderHome();
       break;
 
-    case root.startsWith("services"):
-      if (param) {
-        app.innerHTML = renderServiceDetail(param);
-      } else {
-        app.innerHTML = renderServices();
-      }
-      break;
-
-    case root === "pricing":
-      app.innerHTML = renderPricing();
-      break;
-
-    case root.startsWith("booking"):
-      app.innerHTML = renderBooking();
-      attachBookingHandler();
+    case root === "services":
+      app.innerHTML = param
+        ? renderServiceDetail(param)
+        : renderServices();
       break;
 
     case root === "track":
@@ -468,12 +471,9 @@ function render() {
       attachTrackingHandler();
       break;
 
-    case root.startsWith("blog"):
-      if (param) {
-        app.innerHTML = renderBlogPost(param);
-      } else {
-        app.innerHTML = renderBlogList();
-      }
+    case root === "booking":
+      app.innerHTML = renderBooking();
+      attachBookingHandler();
       break;
 
     case root === "about":
@@ -484,216 +484,157 @@ function render() {
       app.innerHTML = renderHelp();
       break;
 
-    // >>> INI ROUTE MEMBERSHIP YANG BENAR <<<
-    case root.startsWith("membership"):
-      if (param === "upgrade") {
-        app.innerHTML = renderMembershipUpgrade();
-      } else {
-        app.innerHTML = renderMembership();
-      }
+    case root === "membership":
+      app.innerHTML =
+        param === "upgrade"
+          ? renderMembershipUpgrade()
+          : renderMembership();
       break;
 
-    case root.startsWith("account"):
+    case root === "account":
       if (param === "login") {
         app.innerHTML = renderLogin();
         attachLoginHandler();
       } else if (param === "register") {
         app.innerHTML = renderRegister();
         attachRegisterHandler();
-      } else if (param === "dashboard") {
-        app.innerHTML = renderDashboard();
       } else {
-        app.innerHTML = renderLogin();
-        attachLoginHandler();
+        app.innerHTML = renderDashboard();
       }
       break;
 
     default:
       app.innerHTML = renderNotFound();
-      break;
+      case root === "b2b":
+  app.innerHTML = renderB2BDetail(param);
+  attachB2BForm();
+  break;
   }
+}
+
+function renderTracking() {
+  return `
+    <section class="page">
+      <header class="page-header">
+        <h1 class="page-title">Tracking Servis</h1>
+        <p class="page-subtitle">
+          Masukkan ID servis untuk melihat status perangkat Anda
+        </p>
+      </header>
+
+      <div class="card">
+        <form id="trackForm" class="form">
+          <input class="input" name="orderId" required />
+          <button type="submit" class="btn-primary btn-full">
+            Cek Status
+          </button>
+        </form>
+
+        <div id="trackResult"></div>
+      </div>
+    </section>
+  `;
 }
 
 // ==========================
 // VIEWS – HOME
 // ==========================
 
-function renderHome() {
-  const user = getUser();
-  const loggedIn = isLoggedIn();
 
+
+function renderHome() {
   return `
     <section class="page">
-      <div class="hero">
-        <div>
-          <div class="hero-badge-row">
-            <span class="badge">Teknisi tersertifikasi</span>
-            <span class="badge">Pickup & Delivery</span>
-            <span class="badge">Tracking real-time</span>
-          </div>
-          <h1 class="hero-title">
-            DOKTERTECNO,
-            <span class="hero-highlight">dokter servis elektronik</span> untuk perangkat penting Anda.
-          </h1>
-          <p class="hero-text">
-            DOKTERTECNO membantu Anda memperbaiki berbagai perangkat elektronik —
-            mulai dari HP, laptop, <strong>tablet, PC</strong>, kamera, drone, printer,
-            sound system, hingga AC ruangan — dengan layanan transparan, aman, dan praktis.
-          </p>
-          <div class="hero-actions">
-            <button class="btn-primary" onclick="navigateTo('booking')">
-              Booking Servis
-            </button>
-            <button class="btn-ghost" onclick="navigateTo('services')">
-              Lihat Semua Layanan
-            </button>
-          </div>
-          <div class="hero-meta">
-            ${
-              user && loggedIn
-                ? `Masuk sebagai <strong>${user.name}</strong> · Kode referral Anda: <strong>${user.referralCode}</strong> · <a href="#/account/dashboard">Lihat dashboard</a>`
-                : `Belum punya akun? <a href="#/account/register">Daftar sekarang &amp; dapatkan kode referral pribadi.</a>`
-            }
-          </div>
-        </div>
 
-        <div class="hero-panel">
-          <h3>Status Servis di DOKTERTECNO</h3>
-          <p>Kami menggabungkan SOP teknisi bersertifikat dengan sistem tracking digital sehingga Anda selalu tahu di mana perangkat Anda berada.</p>
-          <table class="table">
-            <tr>
-              <th>Tahap</th>
-              <th>Deskripsi</th>
-            </tr>
-            <tr>
-              <td>Pickup</td>
-              <td>Kurir internal menjemput perangkat di alamat Anda.</td>
-            </tr>
-            <tr>
-              <td>Diagnosa</td>
-              <td>Teknisi melakukan pengecekan menyeluruh &amp; konfirmasi biaya.</td>
-            </tr>
-            <tr>
-              <td>Perbaikan</td>
-              <td>Perangkat diperbaiki sesuai SOP &amp; dicatat di sistem.</td>
-            </tr>
-            <tr>
-              <td>Pengantaran</td>
-              <td>Perangkat diantar kembali dengan garansi digital.</td>
-            </tr>
-          </table>
-        </div>
+      <!-- HERO CLEAN -->
+      <div class="card hero-clean">
+
+        <h1 class="hero-title-center">
+          DOKTERTECNO
+        </h1>
+
+        <p class="hero-desc">
+          dokter servis elektronik untuk perangkat penting Anda.
+        </p>
+
+        <p class="hero-sub">
+          DOKTERTECNO membantu Anda memperbaiki berbagai perangkat elektronik — 
+          mulai dari HP, laptop, tablet, PC, kamera, drone, printer, sound system, 
+          hingga AC ruangan — dengan layanan transparan, aman, dan praktis.
+        </p>
+
       </div>
 
-      <!-- SECTION VIDEO DEMO -->
-      <section class="page-section video-header-centered">
-        <div class="page-header header-with-cta">
-          <div>
-            <h2 class="page-title">"Kami menangani masalah elektronik anda sampai ke AKAR-AKARNYA"</h2>
-          </div>
-        </div>
-
-        <div class="hero-video-wrapper">
-          <video
-            src="WhatsApp Video 2025-11-15 at 18.47.05.mp4"
-            controls
-            playsinline
-          ></video>
-        </div>
-      </section>
-
+      <!-- VIDEO -->
       <section class="page-section">
-        <div class="page-header">
-          <h2 class="page-title">Layanan Unggulan</h2>
-          <p class="page-subtitle">
-            Didesain untuk kreator, pekerja, UMKM, venue, dan keluarga modern dengan banyak perangkat elektronik.
-          </p>
-        </div>
-        <div class="grid grid-3">
-          ${SERVICES.map(
-            (s) => `
-            <article class="card">
-              <div class="card-header">
-                <div>
-                  <div class="card-title">${s.name}</div>
-                  <div class="page-subtitle">${s.category}</div>
-                </div>
-                <span class="card-tag">Tersedia</span>
-              </div>
-              <div class="card-body">
-                <p>${s.description}</p>
-                <ul class="list">
-                  ${s.issues.slice(0, 3).map((i) => `<li>${i}</li>`).join("")}
-                </ul>
-                <button class="btn-ghost" onclick="navigateTo('services/${s.slug}')">
-                  Detail layanan →
-                </button>
-              </div>
-            </article>
-          `
-          ).join("")}
+        <div class="hero-video-wrapper">
+          <video controls>
+            <source src="video-doktertecno.mp4" type="video/mp4">
+          </video>
         </div>
       </section>
 
-      <section class="page-section" style="margin-top:24px;">
-        <div class="page-header">
-          <h2 class="page-title">Apa Kata Pengguna DOKTERTECNO?</h2>
-          <p class="page-subtitle">
-            Beberapa cerita dari pengguna yang sudah mempercayakan HP, laptop, tablet, PC, dan perangkat kantor mereka ke DOKTERTECNO (dummy prototipe).
-          </p>
-        </div>
-        <div class="grid grid-3">
-          ${TESTIMONIALS.map(
-            (t) => `
-            <article class="card">
-              <div class="card-header">
-                <div>
-                  <div class="card-title">${t.name}</div>
-                  <div class="page-subtitle">${t.role} · ${t.city}</div>
-                </div>
-                <span class="card-tag">
-                  ${"★".repeat(t.rating)}${"☆".repeat(5 - t.rating)}
-                </span>
-              </div>
-              <div class="card-body">
-                <p><strong>Perangkat:</strong> ${t.device}</p>
-                <p style="margin-top:6px;">"${t.text}"</p>
-              </div>
-            </article>
-          `
-          ).join("")}
-        </div>
-      </section>
+      <!-- KEUNGGULAN -->
+      <section class="page-section">
+        <div class="grid grid-2">
 
-      <section class="page-section" style="margin-top:24px;">
-        <div class="page-header">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-            <h2 class="page-title" style="margin-bottom:0;">
-              Teknisi Terbaik DOKTERTECNO
-            </h2>
-            <button class="btn-ghost" onclick="navigateTo('about')">
-              Liat selengkapnya →
-            </button>
+          <div class="feature-card">
+            <h3>🚀 Cepat</h3>
+            <p>Servis cepat & terjadwal</p>
           </div>
 
-          <p class="page-subtitle" style="margin-top:8px;">
-            Lima teknisi dengan rating tertinggi yang sering menangani kasus kritis dan perangkat penting pelanggan.
-          </p>
-        </div>
+          <div class="feature-card">
+            <h3>📦 Tracking</h3>
+            <p>Status real-time</p>
+          </div>
 
-        <div class="grid grid-3">
-          ${TEKNISI.slice(0, 5).map(t => `
-            <article class="card teknisi-card">
-              <div class="teknisi-photo">
-                <img src="${t.photo}" alt="Foto ${t.name}" />
-              </div>
-              <div class="card-title" style="margin-top:8px;">${t.name}</div>
-              <p class="page-subtitle" style="margin-top:2px;">${t.skill}</p>
-              <p class="rating">${"★".repeat(t.rating)}${"☆".repeat(5 - t.rating)}</p>
-            </article>
-          `).join("")}
+          <div class="feature-card">
+            <h3>🛠 Profesional</h3>
+            <p>Teknisi berpengalaman</p>
+          </div>
+
+          <div class="feature-card">
+            <h3>🏠 Pickup</h3>
+            <p>Langsung ke lokasi</p>
+          </div>
+
         </div>
       </section>
+
+      <!-- LAYANAN UNGGULAN -->
+<section class="page-section">
+  <div class="page-header">
+    <h2 class="page-title">Layanan Unggulan</h2>
+  </div>
+
+  <div class="grid" style="gap:16px;">
+    ${SERVICES.slice(0, 2).map(s => `
+      <div class="service-modern" onclick="navigateTo('services/${s.slug}')">
+
+        <div class="service-content">
+          <h3>${s.name}</h3>
+          <p>${s.category}</p>
+        </div>
+
+        <div class="service-arrow">→</div>
+
+      </div>
+    `).join("")}
+  </div>
+</section>
+
+ <section class="page-section">
+  <div class="card">
+    <button class="btn-primary btn-full" onclick="navigateTo('booking')">
+      Booking Servis
+    </button>
+
+    <button class="btn-ghost btn-full" onclick="navigateTo('track')">
+      Cek Status
+    </button>
+  </div>
+</section>
+
     </section>
   `;
 }
@@ -736,6 +677,38 @@ function renderServices() {
         `
         ).join("")}
       </div>
+      <section class="page-section">
+
+  <h2 class="page-title">Paket UMKM & Kantor</h2>
+  <p class="page-subtitle">
+    Solusi maintenance perangkat untuk bisnis, kantor, dan operasional harian.
+  </p>
+
+  <div class="grid grid-3">
+    ${CORPORATE_PLANS.map(plan => `
+      <div class="card" onclick="navigateTo('b2b/${plan.name.toLowerCase().replace(/\s/g,'-')}')">
+
+        <div class="card-header">
+          <div class="card-title">${plan.name}</div>
+          <span class="card-tag">${plan.tag}</span>
+        </div>
+
+        <div class="card-body">
+          <p>${plan.desc}</p>
+          <ul class="list">
+            ${plan.perks.slice(0,3).map(p => `<li>${p}</li>`).join("")}
+          </ul>
+
+          <button class="btn-ghost btn-full">
+            Lihat Detail →
+          </button>
+        </div>
+
+      </div>
+    `).join("")}
+  </div>
+
+</section>
     </section>
   `;
 }
@@ -785,12 +758,13 @@ function renderServiceDetail(slug) {
             <p class="helper">
               *Harga bersifat estimasi dan dapat berubah setelah diagnosa teknisi.
             </p>
-            <button class="btn-primary btn-full" onclick="navigateTo('booking?service=${service.slug}')">
-              Booking servis ${service.name}
-            </button>
-            <button class="btn-ghost btn-full" onclick="openWhatsApp('Halo DOKTERTECNO, saya ingin konsultasi mengenai ${service.name}.')">
-              Tanya admin via WhatsApp
-            </button>
+<button class="btn-primary btn-full" onclick="navigateTo('booking/${service.slug}')">
+  Booking servis ${service.name}
+</button>
+
+<button class="btn-ghost btn-full" onclick="navigateTo('booking/${service.slug}')">
+  Konsultasi di Aplikasi
+</button>
           </div>
         </div>
       </div>
@@ -867,6 +841,10 @@ function renderPricing() {
 let defaultService = "";
 
 function renderBooking() {
+
+  const [root, param] = getRouteParts();
+  if (param) defaultService = param;
+
   const user = getUser();
   const loggedIn = isLoggedIn();
 
@@ -888,10 +866,6 @@ function renderBooking() {
       </section>
     `;
   }
-
-  const match = (window.location.hash || "").match(/service=([^&]+)/);
-  if (match) defaultService = decodeURIComponent(match[1]);
-
   return `
     <section class="page">
       <header class="page-header">
@@ -981,9 +955,9 @@ function renderBooking() {
               <li>Diskusi singkat melalui chat atau panggilan.</li>
               <li>Rekomendasi apakah perlu kunjungan teknisi atau cukup remote.</li>
             </ul>
-            <button class="btn-ghost" onclick="openWhatsApp('Halo DOKTERTECNO, saya ingin konsultasi remote diagnosis untuk perangkat saya.')">
-              Mulai konsultasi via WhatsApp
-            </button>
+        <button class="btn-ghost" onclick="navigateTo('booking')">
+  Mulai konsultasi di aplikasi
+</button>
           </div>
         </div>
       </section>
@@ -1002,6 +976,7 @@ function attachBookingHandler() {
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();
+
     const formData = new FormData(form);
 
     const order = {
@@ -1015,7 +990,7 @@ function attachBookingHandler() {
       time: formData.get("time"),
       referralCode: (formData.get("referralCode") || "").toString().trim(),
       emergency: formData.get("priority") === "on",
-      status: "Pickup terjadwal",
+      status: "Menunggu Konfirmasi",
       createdAt: new Date().toISOString(),
     };
 
@@ -1023,84 +998,32 @@ function attachBookingHandler() {
     orders.push(order);
     saveOrders(orders);
 
-    // Siapkan pesan WhatsApp berisi detail booking
-    const serviceName = getServiceNameFromSlug(order.category);
-    const waMessage = [
-      "Halo DOKTERTECNO, saya baru saja melakukan booking servis lewat website.",
-      "",
-      "Berikut detailnya:",
-      `ID Servis     : ${order.id}`,
-      `Nama          : ${order.name}`,
-      `Kontak        : ${order.contact}`,
-      `Kota          : ${order.city}`,
-      `Kategori      : ${serviceName}`,
-      `Keluhan       : ${order.issue}`,
-      `Jadwal pickup : ${order.date} pukul ${order.time}`,
-      order.emergency ? "(✓) Layanan prioritas / emergency" : "",
-      "",
-      "Mohon konfirmasi ya, terima kasih. 🙏"
-    ].join("\n");
+    // ✅ UI SUCCESS (APP STYLE)
+    document.getElementById("app").innerHTML = `
+      <section class="page">
+        <div class="card" style="text-align:center;">
+          <div class="card-body">
+            <h2>Booking Berhasil 🎉</h2>
+            <p>ID Servis:</p>
+            <h3>${order.id}</h3>
 
-    // Tampilkan pesan sukses + tombol ke WhatsApp
-    messageEl.innerHTML = `
-  <div class="alert alert-success" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
-    <span>
-      Booking berhasil! ID Servis Anda:
-      <strong>${order.id}</strong>.
-      Simpan ID ini untuk tracking status perangkat Anda.
-    </span>
+            <p>Status: <strong>${order.status}</strong></p>
 
-    <button 
-      class="btn-ghost"
-      style="white-space:nowrap;"
-      onclick="openWhatsApp('Halo, saya ingin konfirmasi booking dengan ID Servis: ${order.id}')">
-      Lanjutkan ke WhatsApp untuk konfirmasi →
-    </button>
-  </div>
-`;
+            <button class="btn-primary btn-full" onclick="navigateTo('track')">
+              Lihat Tracking
+            </button>
 
-
-    // Hubungkan tombol ke WhatsApp
-    const waBtn = document.getElementById("btnWAAfterBooking");
-    if (waBtn) {
-      waBtn.addEventListener("click", () => {
-        openWhatsApp(waMessage);
-      });
-    }
+            <button class="btn-ghost btn-full" onclick="navigateTo('account/dashboard')">
+              Ke Dashboard
+            </button>
+          </div>
+        </div>
+      </section>
+    `;
 
     form.reset();
   });
 }
-
-
-// ==========================
-// VIEWS – TRACKING
-// ==========================
-
-function renderTracking() {
-  return `
-    <section class="page">
-      <header class="page-header">
-        <h1 class="page-title">Tracking Status Servis</h1>
-        <p class="page-subtitle">
-          Masukkan ID servis yang Anda terima saat booking untuk melihat status perangkat Anda.
-        </p>
-      </header>
-
-      <div class="card">
-        <form id="trackForm" class="form">
-          <div>
-            <label class="label">ID Servis</label>
-            <input class="input" name="orderId" placeholder="Contoh: DTEC-ABC123" required />
-          </div>
-          <button type="submit" class="btn-primary">Cek Status</button>
-        </form>
-        <div id="trackResult"></div>
-      </div>
-    </section>
-  `;
-}
-
 function attachTrackingHandler() {
   const form = document.getElementById("trackForm");
   const resultEl = document.getElementById("trackResult");
@@ -1226,63 +1149,123 @@ function renderBlogPost(slug) {
 function renderAbout() {
   return `
     <section class="page">
-      <header class="page-header">
-        <h1 class="page-title">Tentang DOKTERTECNO</h1>
-        <p class="page-subtitle">
-          DOKTERTECNO lahir dari kebutuhan akan layanan servis elektronik yang lebih aman, modern, dan transparan.
+
+      <!-- TENTANG -->
+      <div class="about-card">
+
+        <h2 class="about-heading">Tentang DOKTERTECNO</h2>
+
+        <p class="about-sub">
+          DOKTERTECNO lahir dari kebutuhan akan layanan servis elektronik 
+          yang lebih aman, modern, dan transparan.
         </p>
-      </header>
 
-      <div class="card">
-        <div class="card-body">
+        <div class="about-box">
           <p>
-            Banyak pengguna merasa khawatir ketika harus memperbaiki perangkat elektronik mahal seperti laptop, tablet, kamera, PC kasir, printer, sound system, atau AC ruangan.
-            Kekhawatiran tersebut muncul karena ketidakjelasan harga, kualitas teknisi yang tidak terstandar, dan tidak adanya informasi
-            yang jelas mengenai status perangkat selama proses servis.
+            Banyak pengguna merasa khawatir ketika harus memperbaiki perangkat elektronik 
+            mahal seperti laptop, tablet, kamera, PC kasir, printer, sound system, atau AC ruangan.
           </p>
+
           <p>
-            DOKTERTECNO mencoba menjawab masalah tersebut dengan menghadirkan platform servis elektronik yang menggabungkan:
+            Kekhawatiran tersebut muncul karena ketidakjelasan harga, kualitas teknisi, 
+            hingga kurangnya informasi selama proses servis.
           </p>
-          <ul class="list">
-            <li>Teknisi yang melalui proses seleksi dan pelatihan.</li>
-            <li>SOP servis yang terdokumentasi dan konsisten.</li>
-            <li>Estimasi harga yang transparan sejak awal.</li>
-            <li>Sistem tracking digital untuk setiap perangkat.</li>
-            <li>Program membership, referral, dan paket UMKM / kantor untuk hubungan jangka panjang.</li>
+
+          <ul>
+            <li>Teknisi melalui proses seleksi & pelatihan</li>
+            <li>SOP servis terdokumentasi</li>
+            <li>Estimasi harga transparan</li>
+            <li>Tracking digital real-time</li>
+            <li>Program membership & referral</li>
           </ul>
+
           <p>
-            Fokus awal kami adalah melayani kota-kota Tier 2 &amp; Tier 3 seperti Medan dan sekitarnya, di mana akses terhadap layanan
-            servis berkualitas masih terbatas. Ke depan, konsep ini dapat dikembangkan menjadi aplikasi penuh dengan integrasi
-            pembayaran digital dan manajemen teknisi yang lebih kompleks.
+            Fokus awal di Medan, dengan visi berkembang menjadi platform servis digital nasional.
           </p>
         </div>
+
       </div>
+      <!-- ESTIMASI HARGA -->
+<section class="page-section">
 
+  <h2 class="page-title">Estimasi Harga Servis</h2>
+  <p class="about-sub">
+    DOKTERTECNO mengedepankan transparansi biaya. Berikut gambaran rentang harga layanan.
+  </p>
+
+  <div class="card">
+    <div class="card-title">Ringkasan Estimasi Biaya</div>
+
+    <div class="card-body">
+      <table class="table">
+        <tr>
+          <th>Kategori</th>
+          <th>Rentang Biaya</th>
+        </tr>
+        <tr>
+          <td>HP, Laptop, Tablet & PC</td>
+          <td>Rp150.000 – Rp750.000</td>
+        </tr>
+        <tr>
+          <td>Kamera & Drone</td>
+          <td>Rp250.000 – Rp2.500.000</td>
+        </tr>
+        <tr>
+          <td>Perangkat Kantor, Sound & AC</td>
+          <td>Rp200.000 – Rp900.000</td>
+        </tr>
+      </table>
+
+      <p class="helper">
+        *Harga bersifat estimasi dan dapat berubah setelah diagnosa teknisi.
+      </p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px;">
+    <div class="card-title">Same-Day / Emergency</div>
+
+    <div class="card-body">
+      <ul class="list">
+        <li>Prioritas penjadwalan & diagnosa</li>
+        <li>Diproses lebih cepat dari layanan normal</li>
+        <li>Biaya tambahan: <strong>Rp100.000 – Rp200.000</strong></li>
+      </ul>
+
+      <p class="helper">
+        Cocok untuk kebutuhan mendesak seperti kerja, event, atau operasional usaha.
+      </p>
+    </div>
+  </div>
+
+</section>
+
+      <!-- TEKNISI -->
       <section class="page-section">
-        <div class="page-header">
-          <h2 class="page-title" style="font-size:18px;">Profil Teknisi DOKTERTECNO</h2>
-          <p class="page-subtitle">
-            Daftar teknisi yang tergabung di DOKTERTECNO (dummy prototipe) dengan beragam keahlian, dari laptop hingga AC dan jaringan kantor.
-          </p>
-        </div>
+        <h2 class="page-title">Profil Teknisi DOKTERTECNO</h2>
 
-        <div class="grid grid-3">
-          ${TEKNISI.map(t => `
-            <article class="card teknisi-card">
-              <div class="teknisi-photo">
-                <img src="${t.photo}" alt="Foto ${t.name}" />
-              </div>
-              <div class="card-title" style="margin-top:8px;">${t.name}</div>
-              <p class="page-subtitle" style="margin-top:2px;">${t.skill}</p>
-              <p class="rating">${"★".repeat(t.rating)}${"☆".repeat(5 - t.rating)}</p>
-            </article>
-          `).join("")}
+        <p class="about-sub" style="margin-bottom:12px;">
+          Teknisi berpengalaman dengan berbagai spesialisasi.
+        </p>
+<div class="tech-grid">
+  ${TEKNISI.map(t => `
+    <div class="tech-card-premium">
+
+      <img src="${t.photo}" />
+
+      <h3>${t.name}</h3>
+      <p>${t.skill}</p>
+
+      <div class="rating">★★★★★</div>
+
+    </div>
+  `).join("")}
         </div>
       </section>
+
     </section>
   `;
 }
-
 function renderHelp() {
   return `
     <section class="page">
@@ -1387,9 +1370,9 @@ function renderMembership() {
               <ul class="list">
                 ${plan.perks.map((p) => `<li>${p}</li>`).join("")}
               </ul>
-              <button class="btn-ghost btn-full" onclick="openWhatsApp('Halo DOKTERTECNO, saya tertarik dengan paket ${plan.name}.')">
-                Diskusikan Paket →
-              </button>
+             <button class="btn-ghost btn-full" onclick="navigateTo('membership')">
+  Lihat detail paket →
+</button>
             </div>
           </article>
         `
@@ -1711,7 +1694,9 @@ function renderDashboard() {
                         (o) => `
                       <tr>
                         <td>${o.id}</td>
-                        <td>${o.category}</td>
+                        <span class="card-tag">
+ ${o.emergency ? "PRIORITAS ⚡" : o.status}
+</span>
                         <td>${o.date}</td>
                         <td>${o.status}</td>
                         <td>${o.emergency ? "Emergency" : "-"}</td>
@@ -1762,17 +1747,12 @@ function renderNotFound() {
 // UTIL – WHATSAPP & NAV
 // ==========================
 
-function openWhatsApp(msg) {
-  const no = "6281263457636";
-  const url =
-    "https://wa.me/" + no + "?text=" + encodeURIComponent(msg || "Halo DOKTERTECNO, saya ingin bertanya mengenai servis.");
-  window.open(url, "_blank");
-}
+
 
 function logout() {
   setLoggedIn(false);
+  showLoginScreen();
   updateAuthButtons();
-  navigateTo(""); // balik ke beranda setelah logout
 }
 
 // Toggle menu hamburger
@@ -1827,7 +1807,264 @@ window.addEventListener("hashchange", () => {
 
 window.addEventListener("load", () => {
   initNavToggle();
-  render();
-  updateAuthButtons();
+  initAppLogin();
+
+  const splash = document.getElementById("splashScreen");
+
+  setTimeout(() => {
+    if (splash) splash.style.display = "none";
+
+    if (isLoggedIn()) {
+      showApp();
+      render();
+    } else {
+      showLoginScreen();
+    }
+
+  }, 2000); // durasi splash
 });
 
+// ==========================
+// LOGIN SCREEN CONTROL
+// ==========================
+
+function showLoginScreen() {
+  const login = document.getElementById("loginScreen");
+  const header = document.getElementById("appHeader");
+  const nav = document.getElementById("bottomNav");
+  const fab = document.getElementById("fabBtn");
+
+  if (login) login.style.display = "flex";
+  if (header) header.style.display = "none";
+  if (nav) nav.style.display = "none";
+  if (fab) fab.style.display = "none";
+}
+
+function showApp() {
+  const login = document.getElementById("loginScreen");
+  const header = document.getElementById("appHeader");
+  const nav = document.getElementById("bottomNav");
+  const fab = document.getElementById("fabBtn");
+
+  if (login) login.style.display = "none";
+  if (header) header.style.display = "flex";
+  if (nav) nav.style.display = "flex";
+  if (fab) fab.style.display = "block";
+}
+
+function initAppLogin() {
+  const form = document.getElementById("loginFormApp");
+  if (!form) return;
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+
+    const inputs = form.querySelectorAll("input");
+    const email = inputs[0].value;
+    const password = inputs[1].value;
+
+    const user = getUser();
+
+    if (!user || user.email !== email || user.password !== password) {
+      alert("Login gagal (simulasi)");
+      return;
+    }
+
+    setLoggedIn(true);
+    showApp();
+    navigateTo(""); // masuk ke home
+    render();
+    updateAuthButtons();
+  });
+
+}
+
+function updateTime() {
+  const el = document.getElementById("time");
+  if (!el) return;
+
+  const now = new Date();
+  const h = now.getHours().toString().padStart(2, "0");
+  const m = now.getMinutes().toString().padStart(2, "0");
+
+  el.textContent = `${h}:${m}`;
+}
+
+setInterval(updateTime, 1000);
+updateTime();
+
+function showRegister() {
+  const box = document.querySelector(".login-box");
+
+  box.innerHTML = `
+    <img src="doktertecno.jpeg" class="login-logo" />
+
+    <h2>Daftar Akun</h2>
+    <p>Buat akun baru</p>
+
+    <form id="registerFormApp">
+      <input type="text" placeholder="Nama" required />
+      <input type="text" placeholder="Email" required />
+      <input type="text" placeholder="WhatsApp" required />
+      <input type="password" placeholder="Password" required />
+
+      <button type="submit">Daftar</button>
+    </form>
+
+    <p class="login-register">
+      Sudah punya akun?
+      <a href="#" onclick="showLogin()">Login</a>
+    </p>
+  `;
+
+  attachRegisterApp();
+}
+
+function showLogin() {
+  location.reload(); // cara paling simpel balik ke login awal
+}
+
+function attachRegisterApp() {
+  const form = document.getElementById("registerFormApp");
+  if (!form) return;
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+
+    const inputs = form.querySelectorAll("input");
+
+    const user = {
+      name: inputs[0].value,
+      email: inputs[1].value,
+      whatsapp: inputs[2].value,
+      password: inputs[3].value,
+      tier: "Free",
+      referralCode: generateReferralCode(inputs[0].value),
+    };
+
+    saveUser(user);
+
+    alert("Berhasil daftar, silakan login");
+    showLogin();
+  });
+}
+
+// ==========================
+// BOOKING STORAGE
+// ==========================
+function getBookings() {
+  return JSON.parse(localStorage.getItem("bookings") || "[]");
+}
+
+function saveBooking(data) {
+  const bookings = getBookings();
+  bookings.push(data);
+  localStorage.setItem("bookings", JSON.stringify(bookings));
+}
+function openWhatsApp(msg) {
+  console.log("WA dinonaktifkan");
+}
+
+function renderB2BDetail(slug) {
+
+  const plan = CORPORATE_PLANS.find(p =>
+    p.name.toLowerCase().replace(/\s/g,'-') === slug
+  );
+
+  if (!plan) return renderNotFound();
+
+  return `
+    <section class="page">
+
+      <header class="page-header">
+        <h1 class="page-title">${plan.name}</h1>
+        <p class="page-subtitle">${plan.tag}</p>
+      </header>
+
+      <!-- DESKRIPSI -->
+      <div class="card">
+        <div class="card-body">
+          <p>${plan.desc}</p>
+
+          <ul class="list">
+            ${plan.perks.map(p => `<li>${p}</li>`).join("")}
+          </ul>
+        </div>
+      </div>
+
+      <!-- ESTIMASI HARGA -->
+      <div class="card" style="margin-top:16px;">
+        <div class="card-title">Estimasi Harga Paket</div>
+
+        <div class="card-body">
+          ${
+            plan.name === "Basic UMKM"
+              ? "<p>Rp500.000 – Rp1.000.000 / bulan</p>"
+              : plan.name === "Plus Office"
+              ? "<p>Rp1.000.000 – Rp2.500.000 / bulan</p>"
+              : "<p>Rp3.000.000+ / bulan (custom)</p>"
+          }
+
+          <p class="helper">
+            Harga dapat disesuaikan dengan jumlah perangkat dan kebutuhan bisnis.
+          </p>
+        </div>
+      </div>
+
+      <!-- FORM -->
+      <form id="b2bForm" class="card form" style="margin-top:16px;">
+
+        <div>
+          <label class="label">Nama Bisnis / Perusahaan</label>
+          <input class="input" name="business" required />
+        </div>
+
+        <div>
+          <label class="label">Nama PIC</label>
+          <input class="input" name="name" required />
+        </div>
+
+        <div>
+          <label class="label">Kontak (WA / Email)</label>
+          <input class="input" name="contact" required />
+        </div>
+
+        <div>
+          <label class="label">Jumlah Perangkat</label>
+          <input class="input" name="devices" required />
+        </div>
+
+        <div>
+          <label class="label">Kebutuhan</label>
+          <textarea class="textarea" name="note"></textarea>
+        </div>
+
+        <button type="submit" class="btn-primary btn-full">
+          Ajukan Membership
+        </button>
+
+        <p id="b2bMessage" class="helper"></p>
+
+      </form>
+
+    </section>
+  `;
+}
+
+function attachB2BForm() {
+  const form = document.getElementById("b2bForm");
+  const msg = document.getElementById("b2bMessage");
+  if (!form) return;
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+
+    msg.innerHTML = `
+      <span class="alert alert-success">
+        Pengajuan berhasil! Tim kami akan menghubungi Anda.
+      </span>
+    `;
+
+    form.reset();
+  });
+}
